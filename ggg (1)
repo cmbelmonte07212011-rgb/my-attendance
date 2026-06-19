@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Class Attendance — CENHS</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;margin:0;padding:16px;color:#222;background:#f3e8ff;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;width:420px;height:420px;left:-160px;top:50%;transform:translateY(-50%);background:radial-gradient(circle,rgba(167,139,250,.22),rgba(139,92,246,.1)60%,transparent);border:2.5px solid rgba(139,92,246,.13);border-radius:50%;pointer-events:none;z-index:0;}
+body::after{content:'';position:fixed;width:380px;height:380px;right:-140px;top:40%;transform:translateY(-50%);background:radial-gradient(circle,rgba(192,132,252,.2),rgba(126,34,206,.09)60%,transparent);border:2.5px solid rgba(126,34,206,.12);border-radius:50%;pointer-events:none;z-index:0;}
+.top-bar,.sched-banner,.card,.sections-area{position:relative;z-index:1;}
+h1,h2{margin:8px 0}
+.card{background:rgba(255,255,255,.88);border:1.5px solid #ddd6fe;border-radius:12px;padding:16px;margin-bottom:20px;box-shadow:0 2px 12px rgba(109,40,217,.07);}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border:1px solid #ddd6fe;padding:6px 8px;text-align:left;white-space:nowrap}
+th{background:#7c3aed;color:#fff}
+.schedule td input{border:none;width:100%;background:transparent}
+input[type=text],input[type=password]{width:100%;padding:4px;border:1.5px solid #c4b5fd;border-radius:4px;outline:none}
+input:focus{border-color:#7c3aed!important}
+button{padding:6px 12px;border:1px solid #a78bfa;border-radius:6px;background:#f5f3ff;color:#4c1d95;cursor:pointer;margin:2px}
+button:hover{background:#ede9fe}
+.sp{background:#d6f0d6}.sl{background:#fff3cd}.sa{background:#f8d6d6}
+.day-badge{display:inline-block;padding:4px 10px;border-radius:6px;background:#7c3aed;color:#fff;font-weight:bold;margin-left:8px}
+.weekend-badge{background:#9b59b6}
+.small{font-size:12px;color:#666}
+.top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;flex-wrap:wrap;gap:8px}
+.top-bar-left{display:flex;flex-direction:column;gap:2px}
+.top-bar h1{margin:0;color:#4c1d95;font-size:18px}
+.top-bar-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.top-btns{display:flex;gap:8px;align-items:center}
+#loginBtn{padding:8px 18px;background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer}
+#loginBtn:hover,#loginBtn:focus{opacity:.9}
+#loginStatus{font-size:13px;color:#6d28d9;text-align:right;font-weight:600}
+#lockBtn{padding:8px 16px;background:#1e1b4b;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
+#lockBtn:hover{background:#312e81}
+.sections-area{display:flex;gap:16px;align-items:flex-start}
+.section-sidebar{width:200px;flex-shrink:0;background:rgba(255,255,255,.88);border:1.5px solid #ddd6fe;border-radius:12px;padding:12px 10px;box-shadow:0 2px 12px rgba(109,40,217,.07);position:sticky;top:16px}
+.section-sidebar h3{margin:0 0 6px;font-size:13px;font-weight:700;color:#7c3aed;text-transform:uppercase;letter-spacing:1px;border-bottom:1.5px solid #ede9fe;padding-bottom:8px}
+.sec-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.sec-row{display:flex;align-items:center;gap:4px}
+.sec-btn{flex:1;text-align:left;padding:9px 10px;border-radius:8px;border:1.5px solid transparent;background:transparent;color:#4c1d95;font-weight:600;font-size:12px;cursor:pointer;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec-btn:hover{background:#ede9fe;border-color:#c4b5fd}
+.sec-btn.active{background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border-color:#7c3aed}
+.drag-handle{flex-shrink:0;width:18px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:grab;padding:4px 2px;opacity:.35;border:none;background:transparent;margin:0}
+.drag-handle:active{cursor:grabbing}
+.drag-handle span{display:block;width:12px;height:2px;background:#7c3aed;border-radius:1px}
+.sec-row.drag-over{border:2px dashed #7c3aed;border-radius:8px;background:#f5f3ff}
+.sec-row.dragging{opacity:.4}
+.rename-inp{flex:1;padding:5px 7px;font-size:12px;font-weight:600;border:1.5px solid #7c3aed;border-radius:7px;outline:none;color:#4c1d95;background:#f5f3ff;margin:0}
+.rename-save{flex-shrink:0;padding:4px 8px;border-radius:6px;border:none;background:#7c3aed;color:#fff;font-size:11px;font-weight:700;cursor:pointer;margin:0}
+.section-content{flex:1;min-width:0}
+.term-btn{width:100%;text-align:left;padding:8px 10px;border-radius:8px;border:1.5px solid transparent;background:transparent;color:#4c1d95;font-weight:600;font-size:12px;cursor:pointer;margin:0}
+.term-btn:hover{background:#fef3c7;border-color:#fbbf24}
+.term-btn.active{background:linear-gradient(135deg,#d97706,#f59e0b);color:#fff;border-color:#d97706}
+.scroller-wrap{display:flex;align-items:center;gap:6px;margin:8px 0;background:#f5f3ff;border:1.5px solid #ddd6fe;border-radius:10px;padding:8px 10px}
+.scroll-arr{flex-shrink:0;width:32px;height:32px;border-radius:8px;border:1.5px solid #a78bfa;background:#fff;color:#7c3aed;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;margin:0}
+.scroll-arr:hover{background:#ede9fe}
+.scroll-arr:disabled{opacity:.3;cursor:default}
+.pill-row{display:flex;gap:5px;overflow:hidden;flex:1}
+.pill{flex-shrink:0;padding:5px 10px;border-radius:20px;border:1.5px solid #c4b5fd;background:#fff;color:#4c1d95;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.pill:hover{background:#ede9fe}
+.pill.ap{background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border-color:#7c3aed}
+.pill.hd{border-color:#7c3aed}
+.pill.asp{background:linear-gradient(135deg,#0369a1,#0ea5e9);border-color:#0369a1}
+.pill.shd{border-color:#0369a1}
+.scroller-info{font-size:12px;color:#7c3aed;font-weight:600;white-space:nowrap}
+.btn-perf{padding:7px 16px;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
+.btn-perf:hover{opacity:.88}
+.btn-chart{padding:7px 16px;background:linear-gradient(135deg,#0369a1,#0ea5e9);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;margin:2px}
+.btn-chart:hover{opacity:.88}
+.day-row-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:2px}
+.perf-scroll{overflow-x:auto;margin-top:12px;max-height:420px;overflow-y:auto}
+.perf-table{width:100%;font-size:12px;min-width:500px}
+.perf-table th{background:#16a34a;font-size:11px;padding:5px 8px}
+.perf-table td{padding:5px 8px;border:1px solid #d1fae5}
+.pt{color:#16a34a;font-weight:700}.pa{color:#0369a1;font-weight:700}.pn{color:#9ca3af}
+.calc-box{background:linear-gradient(135deg,#f5f3ff,#ede9fe);border:2px solid #a78bfa;border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.calc-box h3{margin:0 0 10px;font-size:14px;color:#4c1d95;font-weight:800}
+.calc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:10px}
+.cs{background:#fff;border-radius:8px;padding:10px 12px;text-align:center;border:1.5px solid #ddd6fe}
+.cs .n{font-size:22px;font-weight:800;color:#7c3aed}
+.cs .l{font-size:11px;color:#6d28d9;font-weight:600;margin-top:2px}
+.cs.csp .n{color:#2563eb}.cs.csl .n{color:#d97706}.cs.csa .n{color:#dc2626}.cs.csg .n{color:#16a34a}
+.summary-wrap{margin-top:16px;border-top:1.5px solid #ede9fe;padding-top:12px}
+.summary-wrap h3{margin:0 0 8px;font-size:13px;color:#4c1d95;font-weight:800}
+.sum-table{min-width:600px;font-size:12px}
+.sum-table th{background:#6d28d9;font-size:11px;padding:5px 6px}
+.sum-table td{padding:4px 6px}
+.sg{color:#16a34a;font-weight:700}.sab{color:#dc2626;font-weight:700}.slt{color:#d97706;font-weight:700}
+.table-scroll{overflow-x:auto;margin-top:10px}
+.table-scroll table{width:max-content;min-width:100%}
+.adviser-bar{background:#fef3c7;border:1.5px solid #fbbf24;border-radius:8px;padding:6px 12px;margin-bottom:10px;font-size:12px;color:#92400e;font-weight:600}
+.add-row{margin-top:10px;display:flex;gap:8px}
+.add-row input{flex:1}
+.checked-by{margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bnp{background:#d6f0d6;border:1.5px solid #6dbf6d;color:#155724;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer}
+.bnl{background:#fff3cd;border:1.5px solid #f0c040;color:#856404;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer}
+.bna{background:#f8d6d6;border:1.5px solid #e08080;color:#842029;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer}
+.bnc{background:#ede9fe;border:1.5px solid #a78bfa;color:#4c1d95;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;font-weight:600}
+.sbtn-p{background:#d6f0d6;border:1.5px solid #6dbf6d;color:#155724;border-radius:8px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer}
+.sbtn-l{background:#fff3cd;border:1.5px solid #f0c040;color:#856404;border-radius:8px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer}
+.sbtn-a{background:#f8d6d6;border:1.5px solid #e08080;color:#842029;border-radius:8px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer}
+/* ── LOGO clickable ── */
+.school-logo{width:34px;height:34px;object-fit:contain;flex-shrink:0;cursor:pointer;border-radius:50%;border:2px solid rgba(124,58,237,.25);transition:border-color .2s,transform .15s}
+.school-logo:hover{border-color:#7c3aed;transform:scale(1.08)}
+#logoFileInput{display:none}
+/* ── CHART MODAL ── */
+.chart-overlay{display:none;position:fixed;inset:0;background:rgba(30,10,60,.65);z-index:10000;align-items:center;justify-content:center}
+.chart-overlay.open{display:flex}
+.chart-box{background:#fff;border-radius:16px;padding:24px 20px;width:320px;max-width:95vw;box-shadow:0 8px 40px rgba(124,58,237,.25);text-align:center;border:1.5px solid #ddd6fe}
+.chart-box h2{margin:0 0 2px;font-size:16px;color:#4c1d95}
+.chart-box .sub{font-size:11px;color:#888;margin:0 0 12px}
+#pieCanvas{display:block;margin:0 auto 10px}
+.chart-legend{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;font-size:11px;font-weight:600;margin-bottom:8px}
+.ldot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:3px;vertical-align:middle}
+.chart-nums{font-size:12px;color:#555;margin-bottom:12px}
+/* ── LOCK / MODALS ── */
+#lockScreen{display:none;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;flex-direction:column;overflow:hidden}
+#lockScreen.active{display:flex}
+#lockBg,#lockDim{position:absolute;inset:0}
+#lockDim{background:rgba(0,0,0,.75)}
+.lock-content{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:18px}
+.lock-icon{width:88px;height:88px;border-radius:50%;background:rgba(167,139,250,.08);border:2px solid rgba(167,139,250,.2);display:flex;align-items:center;justify-content:center;font-size:42px}
+.lock-title{color:rgba(255,255,255,.45);font-size:13px;font-weight:700;letter-spacing:3px;text-transform:uppercase}
+#lockUnlockBtn{padding:14px 44px;background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(30,10,60,.6);z-index:10000;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:14px;padding:28px 24px;width:340px;box-shadow:0 8px 40px rgba(124,58,237,.2);text-align:center;border:1.5px solid #ddd6fe}
+.modal h2{margin:0 0 4px;font-size:18px;color:#4c1d95}
+.modal p{font-size:13px;color:#666;margin:0 0 14px}
+.modal input{width:100%;padding:10px 12px;font-size:15px;border:1.5px solid #c4b5fd;border-radius:8px;margin-bottom:10px;outline:none}
+.modal-btns{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.btn-pri{background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:700;cursor:pointer}
+.btn-pur{background:linear-gradient(135deg,#6d28d9,#7c3aed);color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:700;cursor:pointer}
+.btn-can{background:#f5f3ff;color:#4c1d95;border:1.5px solid #c4b5fd;border-radius:8px;padding:10px 16px;font-size:14px;cursor:pointer}
+.mm{font-size:13px;margin-top:10px;min-height:18px;font-weight:600}
+.mm.ok{color:#16a34a}.mm.err{color:#dc2626}
+hr.div{border:none;border-top:1px solid #ede9fe;margin:16px 0 14px}
+.status-btns{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.sched-banner{background:#f3e8ff;border:1.5px solid #c4b5fd;border-radius:10px;padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.sched-banner.ib{background:#fefcbf;border-color:#faf089}
+.sched-banner.ia{background:#f0fff4;border-color:#9ae6b4}
+.sched-banner.iw{background:#f3e8ff;border-color:#d8b4fe}
+.sb-sub{font-size:20px;font-weight:700;color:#7c3aed}
+.ib .sb-sub{color:#92400e}.ia .sb-sub{color:#276749}
+.sb-time{font-size:13px;color:#6d28d9;margin-top:3px}
+.sb-clock{font-size:28px;font-weight:700;color:#4c1d95;font-variant-numeric:tabular-nums;letter-spacing:1px;line-height:1}
+.sb-ampm{font-size:13px;font-weight:700;color:#4c1d95;margin-left:4px}
+.sb-date{font-size:11px;color:#6d28d9;margin-top:2px;text-align:right}
+.npill{display:inline-flex;align-items:center;gap:5px;background:#7c3aed;color:#fff;border-radius:20px;padding:5px 14px;font-size:12px;font-weight:700;white-space:nowrap}
+.npill.pb{background:#d97706}.npill.pd{background:#38a169}.npill.ps{background:#a855f7}
+.school-name{font-size:13px;color:#7c3aed;font-weight:700}
+.school-name-wrap{display:flex;align-items:center;gap:6px}
+.sne{background:none;border:none;color:#a78bfa;font-size:14px;cursor:pointer;padding:2px 4px;margin:0}
+.sns{background:#7c3aed;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:700;padding:3px 9px;cursor:pointer;margin:0}
+.sni{font-size:13px;color:#4c1d95;font-weight:700;border:1.5px solid #7c3aed;border-radius:6px;padding:2px 8px;outline:none;width:260px;background:#f5f3ff}
+.btn-print{padding:9px 20px;background:linear-gradient(135deg,#0369a1,#0ea5e9);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
+@media(max-width:640px){.sections-area{flex-direction:column}.section-sidebar{width:100%;position:static}.sec-list{flex-direction:row;flex-wrap:wrap}.sec-row{flex:0 0 auto}.sec-btn{padding:7px 10px}}
+@media print{
+  body>*:not(#printArea){display:none!important}
+  body{margin:0!important;padding:0!important;background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body::before,body::after{display:none!important}
+  #printArea{display:block!important;position:static!important;width:100%!important;margin:0!important;padding:0!important}
+  @page{size:A4 portrait;margin:10mm 13mm}
+}
+</style>
+</head>
+<body>
+
+<!-- Hidden file input for logo upload -->
+<input type="file" id="logoFileInput" accept="image/*">
+
+<div id="lockScreen">
+  <svg id="lockBg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+    <rect width="100%" height="100%" fill="#0d0516"/>
+    <circle cx="12%" cy="15%" r="240" fill="#2e0a5e" opacity=".6"/>
+    <circle cx="88%" cy="10%" r="200" fill="#3b0764" opacity=".55"/>
+    <ellipse cx="50%" cy="95%" rx="400" ry="130" fill="#1e0545" opacity=".6"/>
+    <circle cx="90%" cy="85%" r="260" fill="#2d0a52" opacity=".55"/>
+    <circle cx="5%" cy="80%" r="180" fill="#3b0764" opacity=".45"/>
+    <circle cx="50%" cy="50%" r="420" fill="none" stroke="rgba(167,139,250,.06)" stroke-width="2"/>
+    <circle cx="22%" cy="45%" r="55" fill="#4c1d95" opacity=".35"/>
+    <circle cx="78%" cy="60%" r="70" fill="#3b0764" opacity=".3"/>
+  </svg>
+  <div id="lockDim"></div>
+  <div class="lock-content">
+    <div class="lock-icon">&#128274;</div>
+    <div class="lock-title">Screen Locked</div>
+    <button id="lockUnlockBtn" onclick="openUnlockModal()">&#128275; Unlock</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="unlockModal">
+  <div class="modal">
+    <h2>&#128275; Unlock</h2><p>Enter password to unlock.</p>
+    <input type="password" id="unlockInput" placeholder="Password" onkeydown="if(event.key==='Enter')doUnlock()">
+    <div class="modal-btns"><button class="btn-pri" onclick="doUnlock()">Unlock</button></div>
+    <div class="mm" id="unlockMsg"></div>
+    <hr class="div">
+    <p style="font-size:12px;color:#999;margin:0 0 10px">Change password</p>
+    <input type="password" id="cpOld" placeholder="Current password">
+    <input type="password" id="cpNew" placeholder="New password">
+    <input type="password" id="cpNew2" placeholder="Confirm new password" onkeydown="if(event.key==='Enter')doChangePw()">
+    <div class="modal-btns"><button class="btn-pur" onclick="doChangePw()">Change Password</button></div>
+    <div class="mm" id="cpMsg"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="createPwModal">
+  <div class="modal">
+    <h2>Create Lock Password</h2><p>Set a password to enable locking.</p>
+    <input type="password" id="createPw1" placeholder="New password">
+    <input type="password" id="createPw2" placeholder="Confirm password" onkeydown="if(event.key==='Enter')doCreatePw()">
+    <div class="modal-btns"><button class="btn-can" onclick="closeModal('createPwModal')">Cancel</button><button class="btn-pri" onclick="doCreatePw()">Save &amp; Lock</button></div>
+    <div class="mm" id="createPwMsg"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="loginModal" onclick="if(event.target===this)closeModal('loginModal')">
+  <div class="modal">
+    <h2>&#128218; Student Log In</h2>
+    <div id="loginStep1">
+      <p>Type your last name or full name.</p>
+      <input type="text" id="loginInput" placeholder="e.g. DELA CRUZ" onkeydown="if(event.key==='Enter')doLogin()">
+      <div class="modal-btns"><button class="btn-can" onclick="closeModal('loginModal')">Cancel</button><button class="btn-pri" onclick="doLogin()">Next</button></div>
+    </div>
+    <div id="loginStep2" style="display:none">
+      <p id="loginFoundName" style="font-weight:700;font-size:15px;color:#4c1d95;margin-bottom:12px"></p>
+      <p style="margin:0 0 8px;font-size:13px;color:#555">Select attendance status:</p>
+      <div class="status-btns">
+        <button class="sbtn-p" onclick="confirmStatus('Present')">&#9989; Present</button>
+        <button class="sbtn-l" onclick="confirmStatus('Late')">&#9888; Late</button>
+        <button class="sbtn-a" onclick="confirmStatus('Absent')">&#10060; Absent</button>
+      </div>
+      <div style="margin-top:10px"><button class="btn-can" onclick="closeModal('loginModal')">Cancel</button></div>
+    </div>
+    <div class="mm" id="modalMsg"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="perfectModal" onclick="if(event.target===this)closeModal('perfectModal')">
+  <div class="modal" style="width:740px;max-width:97vw;text-align:left">
+    <h2>&#127942; Perfect Attendance</h2>
+    <p id="perfectModalSubtitle" style="margin:0 0 8px;font-size:13px;color:#666"></p>
+    <div class="perf-scroll">
+      <table class="perf-table">
+        <thead><tr><th>#</th><th>Student Name</th><th>&#127775; Perfect This Term</th><th>&#128142; Perfect Terms (/ 3)</th></tr></thead>
+        <tbody id="perfectBody"></tbody>
+      </table>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:14px;gap:8px">
+      <button class="btn-print" onclick="printPerfectList()">&#128424; Print List</button>
+      <button class="btn-can" onclick="closeModal('perfectModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ABSENTEE RANKING MODAL -->
+<div class="chart-overlay" id="absenteeModal" onclick="if(event.target===this)closeAbsenteeModal()">
+  <div class="chart-box" style="width:520px;max-width:97vw;text-align:left">
+    <h2>&#128198; Absentee Ranking — All Terms</h2>
+    <div class="sub" id="absenteeSub"></div>
+    <div style="max-height:420px;overflow-y:auto;margin-top:10px">
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead><tr style="background:#dc2626;color:#fff">
+          <th style="padding:5px 8px;text-align:center">Rank</th>
+          <th style="padding:5px 8px">Student Name</th>
+          <th style="padding:5px 8px;text-align:center">&#10060; Absences</th>
+        </tr></thead>
+        <tbody id="absenteeBody"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:12px;text-align:right">
+      <button class="btn-can" onclick="closeAbsenteeModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- PIE CHART MODAL -->
+<div class="chart-overlay" id="chartModal" onclick="if(event.target===this)closeChartModal()">
+  <div class="chart-box">
+    <h2>&#128200; Attendance Chart</h2>
+    <div class="sub" id="chartSub"></div>
+    <canvas id="pieCanvas" width="240" height="240"></canvas>
+    <div class="chart-legend">
+      <span><span class="ldot" style="background:#22c55e"></span>Present</span>
+      <span><span class="ldot" style="background:#f59e0b"></span>Late</span>
+      <span><span class="ldot" style="background:#ef4444"></span>Absent</span>
+      <span><span class="ldot" style="background:#d1d5db"></span>Not Marked</span>
+    </div>
+    <div class="chart-nums" id="chartNums"></div>
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button class="btn-can" onclick="closeChartModal()">Close</button>
+      <button onclick="resetChartData()" style="padding:10px 16px;background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">&#128465; Reset This Subject</button>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" style="display:none"></div>
+
+<div class="top-bar">
+  <div class="top-bar-left">
+    <div class="school-name-wrap" id="schoolNameWrap">
+      <img class="school-logo" id="schoolLogo" src="" alt="School Logo" title="Click to change logo" onclick="document.getElementById('logoFileInput').click()">
+      <span class="school-name"><span id="schoolNameText">CANAAN EAST NATIONAL HIGH SCHOOL</span></span>
+      <button class="sne" onclick="startEditSchoolName()">&#9999;</button>
+    </div>
+    <h1>&#127891; Class Schedule &amp; Attendance</h1>
+  </div>
+  <div class="top-bar-right">
+    <div id="loginStatus"></div>
+    <div class="top-btns">
+      <button id="loginBtn" onclick="openLogin()">&#128272; Student Log In</button>
+      <button id="lockBtn" onclick="handleLockClick()">&#128274; Lock</button>
+    </div>
+  </div>
+</div>
+
+<div class="sched-banner" id="schedBanner">
+  <div><div class="sb-sub" id="sbSubject">Loading...</div><div class="sb-time" id="sbTime"></div><div id="sbNextWrap" style="margin-top:6px"></div></div>
+  <div style="text-align:right"><span class="sb-clock" id="sbClockTime">12:00:00</span><span class="sb-ampm" id="sbClockAmpm">AM</span><div class="sb-date" id="sbClockDate"></div></div>
+</div>
+
+<div class="card">
+  <h2>Today: <span class="day-badge" id="todayDay"></span> &nbsp;<span id="sectionAdviserBar" style="font-size:13px;color:#92400e;font-weight:600"></span></h2>
+  <p class="small">Schedule Mon-Fri only. Edit subject/time/teacher — banner updates live automatically.</p>
+  <table class="schedule"><thead><tr><th>Time</th><th>Subject</th><th>Teacher</th></tr></thead><tbody id="scheduleBody"></tbody></table>
+</div>
+
+<div class="sections-area">
+  <div class="section-sidebar">
+    <h3>&#128203; Sections</h3>
+    <p style="font-size:10px;color:#a78bfa;margin:0 0 6px;font-style:italic">Drag to reorder &bull; Double-click to rename</p>
+    <ul class="sec-list" id="secList"></ul>
+    <div style="display:flex;gap:4px;margin-top:8px">
+      <button onclick="addSection()" style="flex:1;padding:6px 4px;font-size:11px;font-weight:700;background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:7px;cursor:pointer">+ Add</button>
+      <button onclick="removeSection()" style="flex:1;padding:6px 4px;font-size:11px;font-weight:700;background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;border:none;border-radius:7px;cursor:pointer">&#10005; Remove</button>
+    </div>
+    <div style="margin-top:14px;border-top:1.5px solid #ede9fe;padding-top:10px">
+      <h3 style="margin:0 0 8px">&#128197; Terms</h3>
+      <div style="display:flex;flex-direction:column;gap:4px" id="termList"></div>
+    </div>
+  </div>
+
+  <div class="section-content">
+    <div class="calc-box">
+      <h3>&#128202; Attendance — <span id="calcLabel"></span></h3>
+      <div style="font-size:12px;color:#6d28d9;font-weight:600;margin-bottom:8px" id="calcDayInfo"></div>
+      <div class="calc-grid">
+        <div class="cs csp"><div class="n" id="calcPresent">0</div><div class="l">&#9989; Present</div></div>
+        <div class="cs csl"><div class="n" id="calcLate">0</div><div class="l">&#9888; Late</div></div>
+        <div class="cs csa"><div class="n" id="calcAbsent">0</div><div class="l">&#10060; Absent</div></div>
+        <div class="cs"><div class="n" id="calcNotMarked" style="color:#888">0</div><div class="l">— Not Marked</div></div>
+        <div class="cs csg"><div class="n" id="calcTermPerfect">0</div><div class="l">&#127942; Perfect Term</div></div>
+        <div class="cs csg"><div class="n" id="calcPerfect">0</div><div class="l">&#127775; Perfect All Terms</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Student List — <span id="sectionLabel" style="color:#7c3aed;font-weight:800"></span>
+        <span id="termBadge" style="font-size:13px;color:#d97706;font-weight:700;margin-left:4px"></span>
+        <span id="dayBadge" style="font-size:13px;color:#7c3aed;font-weight:700;margin-left:4px"></span>
+        <span id="subjBadge" style="font-size:13px;color:#0369a1;font-weight:700;margin-left:4px"></span>
+      </h2>
+      <div id="adviserBadge" class="adviser-bar" style="display:none"></div>
+
+      <div class="day-row-header">
+        <p class="small" style="margin:8px 0 2px;font-weight:700;color:#4c1d95">&#128197; Day</p>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <button class="btn-chart" onclick="openChartModal()">&#128200; Chart</button>
+          <button class="btn-chart" style="background:linear-gradient(135deg,#dc2626,#ef4444)" onclick="openAbsenteeModal()">&#128198; Absentee Rank</button>
+          <button class="btn-perf" onclick="openPerfectModal()">&#127942; Perfect Attendance</button>
+        </div>
+      </div>
+      <div class="scroller-wrap">
+        <button class="scroll-arr" id="dayLeft" onclick="scrollDays(-1)">&#8249;</button>
+        <div class="pill-row" id="dayPills"></div>
+        <button class="scroll-arr" id="dayRight" onclick="scrollDays(1)">&#8250;</button>
+        <span class="scroller-info" id="dayInfo"></span>
+      </div>
+
+      <p class="small" style="margin:8px 0 2px;font-weight:700;color:#0369a1">&#128218; Subject</p>
+      <div class="scroller-wrap" style="background:#f0f9ff;border-color:#bae6fd">
+        <button class="scroll-arr" id="subjLeft" onclick="scrollSubjects(-1)" style="border-color:#7dd3fc;color:#0369a1">&#8249;</button>
+        <div class="pill-row" id="subjPills"></div>
+        <button class="scroll-arr" id="subjRight" onclick="scrollSubjects(1)" style="border-color:#7dd3fc;color:#0369a1">&#8250;</button>
+        <span class="scroller-info" id="subjInfo" style="color:#0369a1"></span>
+      </div>
+
+      <div class="checked-by">Checked by: <input type="text" id="checkedBy" placeholder="Your name" style="width:200px"><button onclick="applyCheckedBy()">Apply all</button></div>
+
+      <div class="table-scroll">
+        <table><thead><tr><th>#</th><th>Student Name</th><th>Login Time</th><th>Status</th><th>Checked By</th></tr></thead><tbody id="studentBody"></tbody></table>
+      </div>
+
+      <div class="add-row">
+        <input type="text" id="newStudentName" placeholder="LASTNAME, FIRSTNAME M.I.">
+        <button onclick="addStudent()">Add Student</button>
+      </div>
+      <p class="small">Max 100 students per section.</p>
+
+      <div class="summary-wrap">
+        <h3>&#128203; Term Summary — <span id="summaryTermLabel"></span> / <span id="summarySubjLabel"></span></h3>
+        <div style="overflow-x:auto">
+          <table class="sum-table">
+            <thead><tr><th>#</th><th>Student Name</th><th>Present</th><th>Late</th><th>Absent</th><th>Days</th><th>Perfect?</th></tr></thead>
+            <tbody id="summaryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── HELPERS ── */
+const $=id=>document.getElementById(id);
+const LS={get:k=>localStorage.getItem(k),set:(k,v)=>localStorage.setItem(k,v)};
+function closeModal(id){$(id).classList.remove('open');}
+
+/* ── LOGO UPLOAD ── */
+const DEFAULT_LOGO_B64='data:image/png;base64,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';
+(function(){
+  const saved=LS.get('schoolLogo');
+  $('schoolLogo').src=saved||DEFAULT_LOGO_B64;
+})();
+$('logoFileInput').addEventListener('change',function(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{const d=ev.target.result;$('schoolLogo').src=d;LS.set('schoolLogo',d);};
+  r.readAsDataURL(f);
+  this.value='';
+});
+
+/* ── PASSWORD ── */
+const getPw=()=>LS.get('appPw')||'';
+const setPw=pw=>LS.set('appPw',pw);
+function handleLockClick(){getPw()?activateLock():openCreatePw();}
+function activateLock(){$('lockScreen').classList.add('active');}
+function openCreatePw(){['createPw1','createPw2'].forEach(id=>$(id).value='');$('createPwMsg').textContent='';$('createPwModal').classList.add('open');setTimeout(()=>$('createPw1').focus(),100);}
+function doCreatePw(){const p1=$('createPw1').value.trim(),p2=$('createPw2').value.trim(),m=$('createPwMsg');if(!p1){m.textContent='Cannot be empty';m.className='mm err';return;}if(p1!==p2){m.textContent='Passwords do not match';m.className='mm err';return;}setPw(p1);m.textContent='Saved!';m.className='mm ok';setTimeout(()=>{closeModal('createPwModal');activateLock();},900);}
+function openUnlockModal(){['unlockInput','cpOld','cpNew','cpNew2'].forEach(id=>$(id).value='');['unlockMsg','cpMsg'].forEach(id=>{$(id).textContent='';$(id).className='mm';});$('unlockModal').classList.add('open');setTimeout(()=>$('unlockInput').focus(),100);}
+function doUnlock(){const v=$('unlockInput').value,m=$('unlockMsg');if(v===getPw()){closeModal('unlockModal');$('lockScreen').classList.remove('active');}else{m.textContent='Incorrect password';m.className='mm err';$('unlockInput').value='';$('unlockInput').focus();}}
+function doChangePw(){const o=$('cpOld').value,n=$('cpNew').value.trim(),n2=$('cpNew2').value.trim(),m=$('cpMsg');if(o!==getPw()){m.textContent='Current password wrong';m.className='mm err';return;}if(!n){m.textContent='Cannot be empty';m.className='mm err';return;}if(n!==n2){m.textContent='Passwords do not match';m.className='mm err';return;}setPw(n);m.textContent='Changed!';m.className='mm ok';['cpOld','cpNew','cpNew2'].forEach(id=>$(id).value='');}
+
+/* ── DATA ── */
+const TERMS=[{id:'t1',label:'1st Term',days:65},{id:'t2',label:'2nd Term',days:61},{id:'t3',label:'3rd Term',days:67}];
+const SUBJS=[
+  {k:'FLAG',lb:'Flag/Routine'},{k:'TLE_ICT',lb:'TLE-ICT'},{k:'SCIENCE',lb:'Science'},
+  {k:'SP_ICT',lb:'SP-ICT'},{k:'AP',lb:'Aral. Panlipunan'},{k:'ENGLISH',lb:'English'},
+  {k:'MATH',lb:'Math'},{k:'GMRC',lb:'GMRC/Values'},{k:'MAPEH',lb:'MAPEH'},{k:'FILIPINO',lb:'Filipino'},{k:'CYBER',lb:'7-Cyber'}
+];
+const SCHED_7C=[
+  {time:"7:00-7:30",subject:"FLAG CEREMONY",teacher:"",isBreak:true},
+  {time:"7:30-8:18",subject:"TLE ICT 7",teacher:"CBA BOGADO",isBreak:false},
+  {time:"8:18-9:06",subject:"SCIENCE 7",teacher:"Dr. JM COSTALES",isBreak:false},
+  {time:"9:06-9:54",subject:"SP ICT 7",teacher:"AAAGPALO",isBreak:false},
+  {time:"9:54-10:14",subject:"MORNING BREAK",teacher:"",isBreak:true},
+  {time:"10:14-11:02",subject:"ARALING PANLIPUNAN 7",teacher:"KY JOSON",isBreak:false},
+  {time:"11:02-11:50",subject:"ENGLISH 7",teacher:"CJRCORPUZ",isBreak:false},
+  {time:"11:50-1:00",subject:"LUNCH BREAK",teacher:"",isBreak:true},
+  {time:"1:00-1:48",subject:"MATH 7",teacher:"RG GARAY",isBreak:false},
+  {time:"1:48-2:36",subject:"GMRC/VE 7",teacher:"Dr. JMCOSTALES",isBreak:false},
+  {time:"2:36-2:46",subject:"AFTERNOON BREAK",teacher:"",isBreak:true},
+  {time:"2:46-3:34",subject:"MAPEH 7",teacher:"BR DEUS",isBreak:false},
+  {time:"3:34-4:22",subject:"FILIPINO 7",teacher:"JMMARTIN",isBreak:false},
+  {time:"4:22-4:52",subject:"7 CYBER / HOMEROOM",teacher:"Cindy B. Abogado",isBreak:false}
+];
+const SCHED_8SPICT=[
+  {time:"7:00-7:30",subject:"FLAG CEREMONY / DAILY ROUTINE",teacher:"",isBreak:true},
+  {time:"7:30-8:18",subject:"MATH 8",teacher:"JCLGRAZA",isBreak:false},
+  {time:"8:18-9:06",subject:"MAPEH 8",teacher:"EALLAGRADA",isBreak:false},
+  {time:"9:06-9:54",subject:"SCIENCE 8",teacher:"JM SAGUN",isBreak:false},
+  {time:"9:54-10:14",subject:"MORNING BREAK",teacher:"",isBreak:true},
+  {time:"10:14-11:02",subject:"FILIPINO 8",teacher:"MCTAPNIO",isBreak:false},
+  {time:"11:02-11:50",subject:"ARALING PANLIPUNAN 8",teacher:"KYJOSON",isBreak:false},
+  {time:"11:50-1:00",subject:"LUNCH BREAK",teacher:"",isBreak:true},
+  {time:"1:00-1:48",subject:"SP ICT 8",teacher:"AAAGPALO",isBreak:false},
+  {time:"1:48-2:36",subject:"ENGLISH 8",teacher:"JM MARTIN",isBreak:false},
+  {time:"2:36-2:46",subject:"AFTERNOON BREAK",teacher:"",isBreak:true},
+  {time:"2:46-3:34",subject:"GMRC/VE 8",teacher:"Dr. R DEGUZMAN",isBreak:false},
+  {time:"3:34-4:22",subject:"TLE ICT 8",teacher:"GB TORNE",isBreak:false}
+];
+const SCHED_9AZURE=[
+  {time:"7:00-7:30",subject:"FLAG CEREMONY / DAILY ROUTINE",teacher:"",isBreak:true},
+  {time:"7:30-8:18",subject:"SCIENCE 9",teacher:"JAVIZCARRA",isBreak:false},
+  {time:"8:18-9:06",subject:"FILIPINO 9",teacher:"CJRCORPUZ",isBreak:false},
+  {time:"9:06-9:54",subject:"MAPEH 9",teacher:"EALLAGRADA",isBreak:false},
+  {time:"9:54-10:14",subject:"MORNING BREAK",teacher:"",isBreak:true},
+  {time:"10:14-11:02",subject:"SP ICT 9",teacher:"AAAGPALO",isBreak:false},
+  {time:"11:02-11:50",subject:"TLE ICT 9",teacher:"Dr. JSRAPAL",isBreak:false},
+  {time:"11:50-1:00",subject:"LUNCH BREAK",teacher:"",isBreak:true},
+  {time:"1:00-1:48",subject:"GMRC/VE 9",teacher:"Dr. JSRAPAL",isBreak:false},
+  {time:"1:48-2:36",subject:"ARALING PANLIPUNAN 9",teacher:"JAVIZCARRA",isBreak:false},
+  {time:"2:36-2:46",subject:"AFTERNOON BREAK",teacher:"",isBreak:true},
+  {time:"2:46-3:34",subject:"ENGLISH 9",teacher:"JAMACOMPANG",isBreak:false},
+  {time:"3:34-4:22",subject:"MATH 9",teacher:"FJPILAYAN",isBreak:false},
+  {time:"4:22-4:52",subject:"HGP/ARAL PROGRAM",teacher:"",isBreak:false}
+];
+const SCHED_DEF=[
+  {time:"7:00-7:30",subject:"ARRIVAL / FLAG CEREMONY",teacher:"",isBreak:true},
+  {time:"7:30-8:18",subject:"ENGLISH",teacher:"Alexis Lagun",isBreak:false},
+  {time:"8:18-9:06",subject:"SCIENCE",teacher:"Dr. Rowena R. De Guzman",isBreak:false},
+  {time:"9:06-9:54",subject:"TLE",teacher:"Dr. Jonna Rapal",isBreak:false},
+  {time:"9:54-10:14",subject:"BREAK TIME",teacher:"",isBreak:true},
+  {time:"10:14-11:02",subject:"VALUES",teacher:"Bonifacio Agader Jr.",isBreak:false},
+  {time:"11:02-11:50",subject:"MATH",teacher:"Ramon Garay",isBreak:false},
+  {time:"12:00-1:00",subject:"LUNCH BREAK",teacher:"",isBreak:true},
+  {time:"1:00-1:48",subject:"ICT",teacher:"Dr. Rowena R. De Guzman",isBreak:false},
+  {time:"1:48-2:36",subject:"MAPEH",teacher:"Breian Deus",isBreak:false},
+  {time:"2:46-3:34",subject:"AP",teacher:"Hanna Joy Mari",isBreak:false},
+  {time:"3:34-4:22",subject:"FILIPINO",teacher:"Marianisa Tapnio",isBreak:false}
+];
+const STUDENTS_7C=["AGUTO, JOMMEL A.","AQUINO, RIO BRYAN N.","ASPIRAS, JARRED DAVE M.","ASUNCION, JHERO P.","DE GUZMAN, FRANZ W.","DELOS SANTOS, CEDRICK A.","DOMINGO, DARYL S.","ENRIQUEZ, CARL JANSEN L.","FIGURACION, BLAIR CAYDEN A.","LORETO, ALDRICH CARLO D.","MAON, BORHAN K.","PADRE, MARK JHEIAN A.","PRAMIL, JACOB P.","RUIZ JR., JEFFERSON N.","RUIZ, RICHTER ISAAC G.","SAGUN, MARNIL B.","TORRES, KYEL AMASH A.","YLAGAN, JARAINE F.","ALNAS, JILLIAN A.","ARQUERO, JAMAICA V.","BARIT, RONALYN CYRA B.","CABILES, XYLA CAMILLE B.","CARAIG, MARY JEANLYN G.","CRUZ, ERICAH MHAY L.","EVANGELISTA, TRISHA JANE B.","GUMPAD, ALITHEA RAINE A.","HIPOLITO, LIEYAN JOY C.","LARGA, KRIZELLE J.","LUCERO, ARNIE A.","MATIC, CZIAH ANTONETTE C.","MENDIJE, JANELLE ERICH D.","OJERIO, JHIYA NICARYL L.","PASICARAN, KRISTINE JOY T.","RINONOS, SHANIA MAY E.","RUIZ, MAJA L.","TAGARINO, JOYCE ANNE L.","TOLENTINO, QUINNAH D."];
+const STUDENTS_8SPICT=["ABELLERA, RENZ LEE YAMBAO","AGTUAL, ROBDENIEL ARQUERO","ANDRES, JHUSTINE RAY PADILLA","AROMIN, JIRO COSTALES","MALIWAT, CEDRIC BARIT","RUIZ, PRINCE JAY NATIVIDAD","VALDERAMA, VINCE ROBIN TABLIGA","VICENTE, JOSHUA ORCALES","AGUSTIN, NICOLE VIVIENE OLIVAREZ","BAIRA, PRINCESS NIKKA JARAMILLO","BAUTISTA, KATHLYN JHEN COLLADO","BILOG, NICOLE MAY BONGOLAN","CASTILLO, CYRA JANE YAMBAO","COLLADO, CRISTEL ANN GARAY","CORPUZ, RENNA MHEL CANDADO","DAWA, XYRIEL UBALDO","DE GUZMAN, AYEZHA ARMYNE WAGAYEN","DEL ROSARIO, FRANZ LOURIE ESON","DOMINGO, LEZIEL MAE MOVE","LOVENARIA, CHELSSY CABATIC","MADIZ, ELAIZA MENDIJE","MADIZ, ELIZA PASCUAL","MORALES, CIELO ALEXINE ZAMUDIO","NATIVIDAD, JOCELYN RINONOS","NEUDA, SHAIRA MAE APELLIDO","RUIZ, BENCEL ROSE BANG-ASAN","RUPISAN, JILLIAN MISH VERDADERO","SENUTO, MARJORIE FEBRE","TABARA, QUENIE YVONNE RUIZ","VILLANUEVA, ADLEAN GAYLE"];
+const STUDENTS_9AZURE=["ANNAWAY, VINCENT ETHAN D.","BAUTISTA, JEXRIEL R.","CARDENAS, HOWARD C.","FIGURACION, PRINCE ROMHER A.","FIGURACION, RENIEL G.","MARIANO, CLARK S.","MENDIJE, RHEIN KENJIE M.","MORALES, SEAN Z.","PILAYAN, JOREM G.","TABLIGA, CHANDERSON V.","ABELLA, ALEXA B.","ACOSTA, JULIETEA S.","ALUEG, ARLYN M.","AQUINO, CHOLYN JAKE L.","ASUNCION, VALERY A.","BELO, JHAIRA MAE L.","CALIBUSO, JANE VENICE R.","COMPARADA, ZYRELLE KATE R.","CONCEPCION, ELLA MAE D.","GONZALO, DAZEL ANGELIE N.","LABATIAO, RHEALYN C.","MAYOR, ALLIANA LOU N.","OLIVAREZ, MICHA-ELLA U.","PANDUYOS, JAREN E.","PASCUA, HELEN GRACE S.","PAULO, LADY MARDIE ROSE A.","PRAMIL, ROMMELYN V.","RICARDO, NESLIE MAE T.","SANTIAGO, SHANEL G.","SEBASTIAN, RASHLEN R.","SOMERA, ERICKA PHEOM L.","YAMBAO, KRISTEL JADE N."];
+const STUDENTS_10AI=["BELMONTE, CRIS MATTHEW C.","CACAYURIN, FERDINAND JR. M.","CONCEPCION, JERWIN PRINCE J.","DELA CRUZ, JOHN IVHERSON G.","DUQUE, ERVIN C.","LACA, CHARLES WAYNE A.","LEAL, MARK G.","MENDIJE, JAMES EDWARD D.","MONES, JAN ANDREW G.","RAMOS, JOHN WESLEY R.","RAMOS, KEN JASPER R.","SALUSTIANO, RAFFY M.","TALINGDAN, JAIROS A.","ALVARINA, PRINCESS RICHMEL R.","ANNAWAY, SHANAIA JASZ D.","ARQUERO, ABEGAIL P.","ARQUERO, JOIADA V.","ARQUERO, JOSIFIA D.","ARQUITOLA, CRYSTAL LYN O.","BAGALAY, HONEY SHEENE O.","BULET, ELAIJAH B.","DUMAGUING, LHELIAVIC F.","FIGURACION, DANICA ZOE G.","GARCIA, ROMALYN C.","GUEVARRA, DAISY MAE V.","GUEVARRA, ERICA MAE D.","GUEVARRA, HANNA LEI A.","MADIZ, APRIL JOY P.","MAZA, ANGELA B.","OBUNGIN, JANAH MAE D.","SINDONG, LEA D.","SONI, HANNA FLYN E.","TAGARINO, JOVI ANNE L.","VALDEZ, KYLIE F.","VALERIO, MICAH AYESSA A."];
+const DEFAULT_STUDENTS={'sec_7CYBER':STUDENTS_7C,'sec_8SPICT':STUDENTS_8SPICT,'sec_9AZURE':STUDENTS_9AZURE,'sec_10AI':STUDENTS_10AI};
+const DEFAULT_SCHEDS={'sec_7CYBER':SCHED_7C,'sec_8SPICT':SCHED_8SPICT,'sec_9AZURE':SCHED_9AZURE};
+
+const SEC_KEY='secMetaV5';
+function loadSections(){
+  const raw=LS.get(SEC_KEY);if(raw){try{return JSON.parse(raw);}catch(e){}}
+  const oldRaw=LS.get('secMetaV4')||LS.get('secMetaV3');
+  const newSections=[
+    {id:'sec_7CYBER',name:'7-Cybernauts',adviser:'Cindy B. Abogado'},
+    {id:'sec_8SPICT',name:'8-Python',adviser:'Julius Christian L. Graza'},
+    {id:'sec_9AZURE',name:'9-Azure',adviser:'Jacklyn A. Vizcarra'},
+    {id:'sec_10AI',name:'10-AI',adviser:''},{id:'sec_10BI',name:'10-BI',adviser:''},
+    {id:'sec_10CI',name:'10-CI',adviser:''},{id:'sec_10DI',name:'10-DI',adviser:''},
+    {id:'sec_10EI',name:'10-EI',adviser:''},{id:'sec_10FI',name:'10-FI',adviser:''},
+    {id:'sec_10GI',name:'10-GI',adviser:''},{id:'sec_10HI',name:'10-HI',adviser:''},
+    {id:'sec_10II',name:'10-II',adviser:''},{id:'sec_10JI',name:'10-JI',adviser:''}
+  ];
+  if(oldRaw){try{const old=JSON.parse(oldRaw);const oi=old.map(s=>s.id);const m=[...old,...newSections.filter(s=>!oi.includes(s.id))];LS.set(SEC_KEY,JSON.stringify(m));return m;}catch(e){}}
+  LS.set(SEC_KEY,JSON.stringify(newSections));return newSections;
+}
+function saveSections(){LS.set(SEC_KEY,JSON.stringify(sections));}
+let sections=loadSections(),curSecId=sections[0].id;
+const getSecName=id=>(sections.find(s=>s.id===id)||{name:id}).name;
+const getSecAdviser=id=>(sections.find(s=>s.id===id)||{adviser:''}).adviser||'';
+const getSchedule=id=>{const raw=LS.get('sched_'+id);if(raw)try{return JSON.parse(raw);}catch(e){}return JSON.parse(JSON.stringify(DEFAULT_SCHEDS[id]||SCHED_DEF));};
+const saveSchedule=(id,s)=>LS.set('sched_'+id,JSON.stringify(s));
+const loadStudents=id=>{const raw=LS.get('stu_'+id);if(raw)try{const p=JSON.parse(raw);if(p.length)return p;}catch(e){}const d=DEFAULT_STUDENTS[id]||[];LS.set('stu_'+id,JSON.stringify(d));return d;};
+const saveStudents=()=>LS.set('stu_'+curSecId,JSON.stringify(studentNames));
+const attKey=(s,t,d,j)=>`att_${s}_${t}_d${d}_${j}`;
+const loadAtt=(s,t,d,j)=>{const r=LS.get(attKey(s,t,d,j));return r?JSON.parse(r):null;};
+const saveAtt=(s,t,d,j,data)=>LS.set(attKey(s,t,d,j),JSON.stringify(data));
+const hasData=(s,t,d,j)=>{const r=loadAtt(s,t,d,j);return r?r.some(x=>x.status!==''):false;};
+
+let curTermId='t1',curDay=1,dayOff=0,curSubjKey=SUBJS[1].k,subjOff=0;
+const DPV=7,SPV=5;
+const getTerm=id=>TERMS.find(t=>t.id===id);
+let studentNames=loadStudents(curSecId),schedule=getSchedule(curSecId),dayRecords=[];
+
+function loadView(){
+  const saved=loadAtt(curSecId,curTermId,curDay,curSubjKey);
+  if(saved){const clean=saved.filter(r=>r.name&&r.name.trim()),names=clean.map(r=>r.name);dayRecords=[...clean,...studentNames.filter(n=>!names.includes(n)).map(n=>({name:n,status:'',loginTime:'',checkedBy:''}))];
+  }else{dayRecords=studentNames.map(n=>({name:n,status:'',loginTime:'',checkedBy:''}));}
+}
+function saveView(){saveAtt(curSecId,curTermId,curDay,curSubjKey,dayRecords);}
+
+function switchSec(id){
+  curSecId=id;studentNames=loadStudents(id);schedule=getSchedule(id);loadView();
+  $('sectionLabel').textContent=getSecName(id);
+  const adv=getSecAdviser(id);
+  $('adviserBadge').style.display=adv?'block':'none';
+  if(adv){$('adviserBadge').textContent='Class Adviser: '+adv;$('sectionAdviserBar').textContent='Adviser: '+adv;}
+  else $('sectionAdviserBar').textContent='';
+  renderSecList();renderSchedule();renderDayPills();renderSubjPills();renderStudents();renderSummary();updateCalc();updateBanner();
+}
+function switchTerm(id){curTermId=id;curDay=1;dayOff=0;loadView();renderTermList();renderDayPills();renderSubjPills();renderStudents();renderSummary();updateCalc();const t=getTerm(id);$('termBadge').textContent=t?'['+t.label+']':'';}
+function switchDay(d){curDay=d;loadView();renderDayPills();renderStudents();updateCalc();}
+function switchSubj(k){curSubjKey=k;loadView();renderSubjPills();renderStudents();renderSummary();updateCalc();const s=SUBJS.find(x=>x.k===k);$('subjBadge').textContent=s?'['+s.lb+']':'';}
+
+function renderTermList(){
+  $('termList').innerHTML='';
+  TERMS.forEach(t=>{const b=document.createElement('button');b.className='term-btn'+(t.id===curTermId?' active':'');b.textContent=t.label+' ('+t.days+'d)';b.onclick=()=>switchTerm(t.id);$('termList').appendChild(b);});
+}
+function renderSecList(){
+  const ul=$('secList');ul.innerHTML='';
+  sections.forEach((sec,idx)=>{
+    const li=document.createElement('li');li.className='sec-row';li.draggable=true;li.dataset.idx=idx;
+    const h=document.createElement('div');h.className='drag-handle';h.innerHTML='<span></span><span></span><span></span>';
+    const b=document.createElement('button');b.className='sec-btn'+(sec.id===curSecId?' active':'');
+    b.title=(sec.adviser?'Adviser: '+sec.adviser+'\n':'')+'Double-click to rename';
+    b.textContent=sec.name;b.onclick=()=>switchSec(sec.id);b.ondblclick=e=>{e.stopPropagation();startRename(li,sec);};
+    li.appendChild(h);li.appendChild(b);
+    li.addEventListener('dragstart',e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',idx);li.classList.add('dragging');});
+    li.addEventListener('dragend',()=>document.querySelectorAll('.sec-row').forEach(r=>r.classList.remove('drag-over','dragging')));
+    li.addEventListener('dragover',e=>{e.preventDefault();document.querySelectorAll('.sec-row').forEach(r=>r.classList.remove('drag-over'));li.classList.add('drag-over');});
+    li.addEventListener('dragleave',()=>li.classList.remove('drag-over'));
+    li.addEventListener('drop',e=>{e.preventDefault();const fi=parseInt(e.dataTransfer.getData('text/plain')),ti=parseInt(li.dataset.idx);if(fi===ti)return;const m=sections.splice(fi,1)[0];sections.splice(ti,0,m);saveSections();renderSecList();});
+    ul.appendChild(li);
+  });
+}
+function startRename(li,sec){
+  li.innerHTML='';
+  const inp=document.createElement('input');inp.className='rename-inp';inp.value=sec.name;inp.maxLength=30;
+  const sv=document.createElement('button');sv.className='rename-save';sv.textContent='OK';
+  const save=()=>{const v=inp.value.trim();if(v){const s=sections.find(x=>x.id===sec.id);if(s)s.name=v;saveSections();if(sec.id===curSecId)$('sectionLabel').textContent=v;}renderSecList();};
+  sv.onclick=save;inp.onkeydown=e=>{if(e.key==='Enter')save();if(e.key==='Escape')renderSecList();};
+  li.appendChild(inp);li.appendChild(sv);setTimeout(()=>{inp.focus();inp.select();},50);
+}
+function addSection(){
+  const name=prompt('Enter new section name:','New Section');
+  if(!name||!name.trim())return;
+  const id='sec_'+Date.now();
+  sections.push({id,name:name.trim(),adviser:''});
+  saveSections();
+  switchSec(id);
+}
+function removeSection(){
+  if(sections.length<=1){alert('Cannot remove the last section.');return;}
+  const sec=sections.find(s=>s.id===curSecId);
+  if(!confirm('Remove section "'+sec.name+'"?\nThis will NOT delete attendance data, but the section will be gone from the list.'))return;
+  const idx=sections.findIndex(s=>s.id===curSecId);
+  sections.splice(idx,1);
+  saveSections();
+  switchSec(sections[Math.max(0,idx-1)].id);
+}
+function renderDayPills(){
+  const term=getTerm(curTermId),total=term?term.days:65,con=$('dayPills');con.innerHTML='';
+  const max=Math.max(0,total-DPV);dayOff=Math.max(0,Math.min(dayOff,max));
+  for(let i=dayOff;i<Math.min(dayOff+DPV,total);i++){
+    const d=i+1,p=document.createElement('button');
+    p.className='pill'+(d===curDay?' ap':'')+(hasData(curSecId,curTermId,d,curSubjKey)?' hd':'');
+    p.textContent='D'+d;p.onclick=()=>switchDay(d);con.appendChild(p);
+  }
+  $('dayLeft').disabled=dayOff===0;$('dayRight').disabled=dayOff>=max;
+  $('dayInfo').textContent='Day '+curDay+' / '+total;$('dayBadge').textContent='Day '+curDay;
+}
+function scrollDays(dir){const t=getTerm(curTermId),total=t?t.days:65,max=Math.max(0,total-DPV);dayOff=Math.max(0,Math.min(dayOff+dir*DPV,max));renderDayPills();}
+function renderSubjPills(){
+  const con=$('subjPills');con.innerHTML='';
+  const max=Math.max(0,SUBJS.length-SPV);subjOff=Math.max(0,Math.min(subjOff,max));
+  for(let i=subjOff;i<Math.min(subjOff+SPV,SUBJS.length);i++){
+    const s=SUBJS[i],p=document.createElement('button');
+    p.className='pill'+(s.k===curSubjKey?' asp':'')+(hasData(curSecId,curTermId,curDay,s.k)?' shd':'');
+    p.textContent=s.lb;p.onclick=()=>switchSubj(s.k);con.appendChild(p);
+  }
+  $('subjLeft').disabled=subjOff===0;$('subjRight').disabled=subjOff>=max;
+  const cur=SUBJS.find(x=>x.k===curSubjKey);
+  $('subjInfo').textContent=(cur?cur.lb:'')+' ('+SUBJS.length+' subjs)';
+  $('subjBadge').textContent=cur?'['+cur.lb+']':'';
+}
+function scrollSubjects(dir){const max=Math.max(0,SUBJS.length-SPV);subjOff=Math.max(0,Math.min(subjOff+dir,max));renderSubjPills();}
+
+/* ── SCHEDULE RENDER — changes to subject/time/teacher auto-sync banner ── */
+function renderSchedule(){
+  const tb=$('scheduleBody');tb.innerHTML='';
+  schedule.forEach((row,i)=>{
+    const tr=document.createElement('tr');if(row.isBreak)tr.style.background='#fefce8';
+    ['time','subject','teacher'].forEach(field=>{
+      const td=document.createElement('td');
+      const inp=document.createElement('input');inp.value=row[field];
+      inp.addEventListener('change',function(){
+        schedule[i][field]=field==='subject'?this.value.toUpperCase():this.value;
+        saveSchedule(curSecId,schedule);
+        updateBanner(); // live sync to banner
+      });
+      td.appendChild(inp);tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+}
+
+let kbIdx=0; // keyboard cursor index
+
+function renderStudents(){
+  const tb=$('studentBody');tb.innerHTML='';
+  if(!dayRecords.length){tb.innerHTML='<tr><td colspan="5" style="text-align:center;color:#a78bfa;padding:20px">No students yet.</td></tr>';return;}
+  // clamp kbIdx
+  if(kbIdx>=dayRecords.length)kbIdx=0;
+  dayRecords.forEach((s,i)=>{
+    const tr=document.createElement('tr');
+    const isActive=i===kbIdx;
+    tr.className=s.status==='Present'?'sp':s.status==='Late'?'sl':s.status==='Absent'?'sa':'';
+    if(isActive)tr.style.cssText='outline:3px solid #7c3aed;outline-offset:-2px;';
+    tr.innerHTML=`<td>${isActive?'<span style="color:#7c3aed;font-weight:900">&#9658;</span> ':''} ${i+1}</td><td style="font-weight:${isActive?'800':'400'}">${s.name}</td><td>${s.loginTime||''}</td><td>
+      <div style="display:flex;gap:4px;flex-wrap:wrap">
+        <button class="bnp" onclick="setStatus(${i},'Present')">P</button>
+        <button class="bnl" onclick="setStatus(${i},'Late')">L</button>
+        <button class="bna" onclick="setStatus(${i},'Absent')">A</button>
+        <button class="bnc" onclick="clearStatus(${i})">Clear</button>
+      </div><span class="small" style="margin-top:2px;display:block">${s.status||'Not marked'}</span></td>
+      <td>${s.checkedBy||''}</td>`;
+    tr.onclick=()=>{kbIdx=i;renderStudents();};
+    tb.appendChild(tr);
+  });
+  // scroll active row into view
+  const rows=tb.querySelectorAll('tr');
+  if(rows[kbIdx])rows[kbIdx].scrollIntoView({block:'nearest'});
+}
+
+function setStatus(i,st){
+  const now=new Date();
+  dayRecords[i].status=st;
+  dayRecords[i].loginTime=now.toLocaleTimeString();
+  saveView();renderStudents();renderDayPills();renderSubjPills();renderSummary();updateCalc();
+}
+function clearStatus(i){dayRecords[i].status='';dayRecords[i].loginTime='';saveView();renderStudents();renderDayPills();renderSubjPills();renderSummary();updateCalc();}
+
+// ── KEYBOARD P / L / A / ↑ ↓ ──
+document.addEventListener('keydown',function(e){
+  // ignore if typing in an input/textarea
+  const tag=document.activeElement.tagName;
+  if(tag==='INPUT'||tag==='TEXTAREA')return;
+  // ignore if any modal is open
+  if(document.querySelector('.modal-overlay.open,.chart-overlay.open'))return;
+  const key=e.key.toUpperCase();
+  if(key==='P'||key==='L'||key==='A'){
+    e.preventDefault();
+    const st=key==='P'?'Present':key==='L'?'Late':'Absent';
+    const now=new Date();
+    dayRecords[kbIdx].status=st;
+    dayRecords[kbIdx].loginTime=now.toLocaleTimeString();
+    saveView();
+    // advance to next student
+    if(kbIdx<dayRecords.length-1)kbIdx++;
+    renderStudents();renderDayPills();renderSubjPills();renderSummary();updateCalc();
+  } else if(e.key==='ArrowDown'){
+    e.preventDefault();
+    if(kbIdx<dayRecords.length-1){kbIdx++;renderStudents();}
+  } else if(e.key==='ArrowUp'){
+    e.preventDefault();
+    if(kbIdx>0){kbIdx--;renderStudents();}
+  } else if(e.key==='Backspace'||e.key==='Delete'){
+    e.preventDefault();
+    clearStatus(kbIdx);
+  }
+});
+function applyCheckedBy(){const v=$('checkedBy').value;dayRecords.forEach(s=>s.checkedBy=v);saveView();renderStudents();}
+function addStudent(){if(studentNames.length>=100){alert('Max 100');return;}const inp=$('newStudentName'),n=inp.value.trim();if(!n)return;const u=n.toUpperCase();studentNames.push(u);saveStudents();dayRecords.push({name:u,status:'',loginTime:'',checkedBy:''});saveView();inp.value='';renderStudents();renderSummary();updateCalc();}
+
+let foundIdx=-1;
+function openLogin(){$('loginInput').value='';$('modalMsg').textContent='';$('modalMsg').className='mm';$('loginStep1').style.display='block';$('loginStep2').style.display='none';foundIdx=-1;$('loginModal').classList.add('open');setTimeout(()=>$('loginInput').focus(),100);}
+function doLogin(){const raw=$('loginInput').value.trim().toUpperCase(),m=$('modalMsg');if(!raw){m.textContent='Please type your name.';m.className='mm err';return;}const matches=dayRecords.map((s,i)=>({s,i})).filter(({s})=>s.name.includes(raw));if(!matches.length){m.textContent='Name not found.';m.className='mm err';return;}if(matches.length>1){m.textContent='Multiple matches. Type more of your name.';m.className='mm err';return;}foundIdx=matches[0].i;$('loginFoundName').textContent=dayRecords[foundIdx].name;$('loginStep1').style.display='none';$('loginStep2').style.display='block';m.textContent='';}
+function confirmStatus(st){if(foundIdx<0)return;const now=new Date(),ts=now.toLocaleTimeString();dayRecords[foundIdx].status=st;dayRecords[foundIdx].loginTime=ts;saveView();renderStudents();renderDayPills();renderSubjPills();renderSummary();updateCalc();const name=dayRecords[foundIdx].name.split(',')[0];$('loginStatus').textContent=name+' — '+st+' ('+ts+')';closeModal('loginModal');}
+
+function renderSummary(){
+  const term=getTerm(curTermId);$('summaryTermLabel').textContent=term?term.label:'';
+  const cur=SUBJS.find(x=>x.k===curSubjKey);$('summarySubjLabel').textContent=cur?cur.lb:'';
+  const tb=$('summaryBody');tb.innerHTML='';const total=term?term.days:65;
+  const tot={};studentNames.forEach(n=>{tot[n]={p:0,l:0,a:0,d:0};});
+  for(let d=1;d<=total;d++){const data=loadAtt(curSecId,curTermId,d,curSubjKey);if(!data)continue;data.forEach(r=>{if(!tot[r.name])tot[r.name]={p:0,l:0,a:0,d:0};if(r.status==='Present'){tot[r.name].p++;tot[r.name].d++;}else if(r.status==='Late'){tot[r.name].l++;tot[r.name].d++;}else if(r.status==='Absent'){tot[r.name].a++;tot[r.name].d++;}});}
+  studentNames.forEach((n,i)=>{const t=tot[n]||{p:0,l:0,a:0,d:0},perf=t.a===0&&t.l===0&&t.d>0;const tr=document.createElement('tr');tr.innerHTML=`<td>${i+1}</td><td>${n}</td><td>${t.p}</td><td class="${t.l>0?'slt':''}">${t.l}</td><td class="${t.a>0?'sab':''}">${t.a}</td><td>${t.d}</td><td class="${perf?'sg':''}">${perf?'YES':'--'}</td>`;tb.appendChild(tr);});
+}
+
+function getTermStats(secId,termId,subjKey,names){
+  const term=getTerm(termId),total=term?term.days:65,stats={};
+  names.forEach(n=>{stats[n]={a:0,l:0,d:0};});
+  for(let d=1;d<=total;d++){const data=loadAtt(secId,termId,d,subjKey);if(!data)continue;data.forEach(r=>{if(!stats[r.name])stats[r.name]={a:0,l:0,d:0};if(r.status==='Absent')stats[r.name].a++;if(r.status==='Late')stats[r.name].l++;if(r.status!=='')stats[r.name].d++;});}
+  return stats;
+}
+function updateCalc(){
+  const term=getTerm(curTermId),cur=SUBJS.find(x=>x.k===curSubjKey);
+  $('calcLabel').textContent=(term?term.label:'')+' / Day '+curDay+' / '+(cur?cur.lb:'');
+  $('calcDayInfo').textContent='Section: '+getSecName(curSecId);
+  let p=0,l=0,a=0,nm=0;dayRecords.forEach(r=>{if(r.status==='Present')p++;else if(r.status==='Late')l++;else if(r.status==='Absent')a++;else nm++;});
+  $('calcPresent').textContent=p;$('calcLate').textContent=l;$('calcAbsent').textContent=a;$('calcNotMarked').textContent=nm;
+  const termT=getTermStats(curSecId,curTermId,curSubjKey,studentNames);
+  let tp=0;studentNames.forEach(n=>{const t=termT[n];if(t&&t.d>0&&t.a===0&&t.l===0)tp++;});
+  $('calcTermPerfect').textContent=tp;
+  const allT={};studentNames.forEach(n=>{allT[n]={ok:true,has:false};});
+  TERMS.forEach(trm=>{const ts=getTermStats(curSecId,trm.id,curSubjKey,studentNames);studentNames.forEach(n=>{const t=ts[n];if(t&&t.d>0)allT[n].has=true;if(t&&(t.a>0||t.l>0))allT[n].ok=false;});});
+  $('calcPerfect').textContent=studentNames.filter(n=>allT[n]&&allT[n].has&&allT[n].ok).length;
+}
+
+/* ── PIE CHART ── */
+function openChartModal(){
+  // Count only the CURRENTLY SELECTED subject across all 3 terms
+  let p=0,l=0,a=0;
+  TERMS.forEach(trm=>{
+    const term=getTerm(trm.id),total=term?term.days:65;
+    for(let d=1;d<=total;d++){
+      const data=loadAtt(curSecId,trm.id,d,curSubjKey);
+      if(!data)continue;
+      data.forEach(r=>{
+        if(r.status==='Present')p++;
+        else if(r.status==='Late')l++;
+        else if(r.status==='Absent')a++;
+      });
+    }
+  });
+  const total=p+l+a;
+  const cur=SUBJS.find(x=>x.k===curSubjKey);
+  $('chartSub').textContent=getSecName(curSecId)+' · All Terms · '+(cur?cur.lb:curSubjKey);
+  $('chartNums').innerHTML='<b>'+p+'</b> Present &nbsp; <b>'+l+'</b> Late &nbsp; <b>'+a+'</b> Absent &nbsp;| Total: <b>'+total+'</b>';
+  drawPie(p,l,a,0,total);
+  $('chartModal').classList.add('open');
+}
+
+/* ── ABSENTEE RANKING ── */
+function openAbsenteeModal(){
+  const tb=$('absenteeBody');tb.innerHTML='';
+  const stats={};
+  studentNames.forEach(n=>{stats[n]=0;});
+  // Count absences for CURRENTLY SELECTED subject across all 3 terms
+  TERMS.forEach(trm=>{
+    const term=getTerm(trm.id),total=term?term.days:65;
+    for(let d=1;d<=total;d++){
+      const data=loadAtt(curSecId,trm.id,d,curSubjKey);
+      if(!data)continue;
+      data.forEach(r=>{
+        if(r.status==='Absent'&&stats[r.name]!==undefined)stats[r.name]++;
+      });
+    }
+  });
+  const sorted=studentNames.slice().sort((a,b)=>stats[b]-stats[a]);
+  const cur=SUBJS.find(x=>x.k===curSubjKey);
+  $('absenteeSub').textContent=getSecName(curSecId)+' · All Terms · '+(cur?cur.lb:curSubjKey);
+  let prevRank=1,prevA=-1;
+  sorted.forEach((n,i)=>{
+    const absCount=stats[n],tr=document.createElement('tr');
+    const rank=absCount===prevA?prevRank:i+1;
+    prevRank=rank;prevA=absCount;
+    const medal=rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':'';
+    tr.style.background=i%2===0?'#fff':'#fef2f2';
+    tr.innerHTML=`<td style="text-align:center;font-weight:700;color:${rank<=3?'#dc2626':'#444'}">${medal||rank}</td>
+      <td style="font-weight:600">${n}</td>
+      <td style="text-align:center;color:#dc2626;font-weight:800;font-size:14px">${absCount}</td>`;
+    tb.appendChild(tr);
+  });
+  $('absenteeModal').classList.add('open');
+}
+function closeAbsenteeModal(){$('absenteeModal').classList.remove('open');}
+function closeChartModal(){$('chartModal').classList.remove('open');}
+function resetChartData(){
+  const cur=SUBJS.find(x=>x.k===curSubjKey);
+  if(!confirm('Reset ALL attendance data for "'+getSecName(curSecId)+'" / '+(cur?cur.lb:curSubjKey)+' across all 3 terms?\nThis cannot be undone.'))return;
+  TERMS.forEach(trm=>{
+    const term=getTerm(trm.id),total=term?term.days:65;
+    for(let d=1;d<=total;d++){
+      const key=attKey(curSecId,trm.id,d,curSubjKey);
+      localStorage.removeItem(key);
+    }
+  });
+  loadView();renderStudents();renderDayPills();renderSubjPills();renderSummary();updateCalc();
+  openChartModal(); // refresh chart
+}
+function drawPie(p,l,a,nm,total){
+  const canvas=$('pieCanvas'),ctx=canvas.getContext('2d');
+  const W=240,H=240,cx=W/2,cy=H/2,R=100;
+  ctx.clearRect(0,0,W,H);
+  if(!total){
+    ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fillStyle='#e5e7eb';ctx.fill();
+    ctx.fillStyle='#9ca3af';ctx.font='13px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('No data',cx,cy);
+    return;
+  }
+  const segs=[{v:p,c:'#22c55e'},{v:l,c:'#f59e0b'},{v:a,c:'#ef4444'},{v:nm,c:'#d1d5db'}];
+  let angle=-Math.PI/2;
+  segs.forEach(seg=>{
+    if(!seg.v)return;
+    const slice=(seg.v/total)*Math.PI*2;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R,angle,angle+slice);ctx.closePath();
+    ctx.fillStyle=seg.c;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+    if(seg.v/total>0.06){
+      const mid=angle+slice/2,lx=cx+Math.cos(mid)*R*0.66,ly=cy+Math.sin(mid)*R*0.66;
+      ctx.fillStyle='#fff';ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(seg.v,lx,ly);
+    }
+    angle+=slice;
+  });
+  // donut hole
+  ctx.beginPath();ctx.arc(cx,cy,R*0.38,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+  ctx.fillStyle='#4c1d95';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(total,cx,cy-7);
+  ctx.fillStyle='#888';ctx.font='11px Arial';ctx.fillText('students',cx,cy+9);
+}
+
+function openPerfectModal(){
+  const term=getTerm(curTermId),cur=SUBJS.find(x=>x.k===curSubjKey);
+  $('perfectModalSubtitle').textContent='Section: '+getSecName(curSecId)+' / Term: '+(term?term.label:'')+' / Subject: '+(cur?cur.lb:'');
+  const termT=getTermStats(curSecId,curTermId,curSubjKey,studentNames);
+  const allCount={};studentNames.forEach(n=>{allCount[n]=0;});
+  TERMS.forEach(trm=>{const ts=getTermStats(curSecId,trm.id,curSubjKey,studentNames);studentNames.forEach(n=>{const t=ts[n];if(t&&t.d>0&&t.a===0&&t.l===0)allCount[n]++;});});
+  const tb=$('perfectBody');tb.innerHTML='';
+  studentNames.forEach((n,i)=>{const t=termT[n]||{a:0,l:0,d:0},perf=t.d>0&&t.a===0&&t.l===0,ac=allCount[n]||0,tot=TERMS.length;const tr=document.createElement('tr');tr.innerHTML=`<td>${i+1}</td><td style="font-weight:600">${n}</td><td class="${perf?'pt':'pn'}">${perf?'PERFECT ('+t.d+'d)':'-- ('+t.d+'d, '+t.a+'A/'+t.l+'L)'}</td><td class="${ac===tot&&ac>0?'pa':ac>0?'pt':'pn'}">${ac} / ${tot}</td>`;tb.appendChild(tr);});
+  $('perfectModal').classList.add('open');
+}
+function printPerfectList(){
+  const sn=LS.get('schoolName')||'CANAAN EAST NATIONAL HIGH SCHOOL';
+  const sec=getSecName(curSecId),adv=getSecAdviser(curSecId);
+  const term=getTerm(curTermId),cur=SUBJS.find(x=>x.k===curSubjKey);
+  const termLabel=term?term.label:'',subjLabel=cur?cur.lb:'';
+  const date=new Date().toLocaleDateString('en-PH',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const termT=getTermStats(curSecId,curTermId,curSubjKey,studentNames);
+  const allCount={};studentNames.forEach(n=>{allCount[n]=0;});
+  TERMS.forEach(trm=>{const ts=getTermStats(curSecId,trm.id,curSubjKey,studentNames);studentNames.forEach(n=>{const t=ts[n];if(t&&t.d>0&&t.a===0&&t.l===0)allCount[n]++;});});
+  const tot=TERMS.length;
+  let rows='';
+  studentNames.forEach((n,i)=>{const t=termT[n]||{a:0,l:0,d:0},perf=t.d>0&&t.a===0&&t.l===0,ac=allCount[n]||0;rows+=`<tr style="background:${i%2===0?'#f9fafb':'#fff'}"><td style="text-align:center;padding:4px 6px;border:1px solid #d1fae5">${i+1}</td><td style="font-weight:600;padding:4px 8px;border:1px solid #d1fae5">${n}</td><td style="text-align:center;color:${perf?'#16a34a':'#9ca3af'};font-weight:700;padding:4px 8px;border:1px solid #d1fae5">${perf?'PERFECT ('+t.d+'d)':'-- '+t.d+'d, '+t.a+'A/'+t.l+'L'}</td><td style="text-align:center;color:${ac===tot&&ac>0?'#0369a1':ac>0?'#d97706':'#9ca3af'};font-weight:700;padding:4px 8px;border:1px solid #d1fae5">${ac} / ${tot}</td></tr>`;});
+  const html=`<div style="font-family:Arial,sans-serif;padding:20px;color:#000"><div style="text-align:center;border-bottom:2px solid #4c1d95;padding-bottom:10px;margin-bottom:14px"><div style="font-size:9px;color:#444;font-weight:600;text-transform:uppercase;letter-spacing:1px">Republic of the Philippines &bull; Department of Education</div><div style="font-size:18px;font-weight:800;color:#4c1d95;margin:3px 0">${sn}</div><div style="font-size:13px;font-weight:700">PERFECT ATTENDANCE REPORT</div><div style="font-size:10px;color:#555;margin-top:3px">Section: <strong>${sec}</strong>${adv?' | Adviser: <strong>'+adv+'</strong>':''} | Term: <strong>${termLabel}</strong> | Subject: <strong>${subjLabel}</strong></div><div style="font-size:9px;color:#888;margin-top:2px">Printed: ${date}</div></div><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr style="background:#16a34a;color:#fff"><th style="padding:6px;border:1px solid #d1fae5;text-align:center">#</th><th style="padding:6px 8px;border:1px solid #d1fae5">Student Name</th><th style="padding:6px 8px;border:1px solid #d1fae5;text-align:center">Perfect This Term</th><th style="padding:6px 8px;border:1px solid #d1fae5;text-align:center">Perfect Terms (out of ${tot})</th></tr></thead><tbody>${rows}</tbody></table><div style="margin-top:36px;display:flex;justify-content:space-between;font-size:10px;color:#444"><div>Prepared by: _____________________________<br><span style="font-size:9px;color:#888">${adv||'Class Adviser'}</span></div><div>Noted by: _____________________________<br><span style="font-size:9px;color:#888">Principal / Head Teacher</span></div></div></div>`;
+  const pa=$('printArea');pa.innerHTML=html;pa.style.display='block';window.print();pa.style.display='none';
+}
+
+/* ── SCHOOL NAME ── */
+function loadSchoolName(){return LS.get('schoolName')||'CANAAN EAST NATIONAL HIGH SCHOOL';}
+function startEditSchoolName(){
+  const cur=$('schoolNameText').textContent,logoSrc=$('schoolLogo').src;
+  $('schoolNameWrap').innerHTML=
+    `<img class="school-logo" id="schoolLogo" src="${logoSrc}" alt="School Logo" title="Click to change logo" onclick="document.getElementById('logoFileInput').click()">
+     <input class="sni" id="sni" type="text" maxlength="80" value="${cur.replace(/"/g,'&quot;')}">
+     <button class="sns" onclick="saveSchoolNameEdit()">Save</button>
+     <button class="sne" onclick="restoreSchoolName()">X</button>`;
+  setTimeout(()=>{const e=$('sni');if(e){e.focus();e.select();}},50);
+  $('sni').onkeydown=e=>{if(e.key==='Enter')saveSchoolNameEdit();if(e.key==='Escape')restoreSchoolName();};
+}
+function saveSchoolNameEdit(){const v=$('sni')?$('sni').value.trim():'';if(v)LS.set('schoolName',v);restoreSchoolName();}
+function restoreSchoolName(){
+  const n=loadSchoolName(),logoSrc=LS.get('schoolLogo')||DEFAULT_LOGO_B64;
+  $('schoolNameWrap').innerHTML=
+    `<img class="school-logo" id="schoolLogo" src="${logoSrc}" alt="School Logo" title="Click to change logo" onclick="document.getElementById('logoFileInput').click()">
+     <span class="school-name"><span id="schoolNameText">${n}</span></span>
+     <button class="sne" onclick="startEditSchoolName()">&#9999;</button>`;
+}
+
+/* ── BANNER ── */
+function parseMins(s){let[h,m]=s.split(':').map(Number);if(h>=1&&h<=6)h+=12;return h*60+m;}
+function parseRange(s){const p=s.split('-').map(x=>x.trim());if(p.length<2)return null;return{start:parseMins(p[0]),end:parseMins(p[1])};}
+function fmt12(m){let h=Math.floor(m/60),mn=m%60,ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+(mn<10?'0':'')+mn+' '+ap;}
+function minsCD(d){if(d<=0)return'0m';const h=Math.floor(d/60),m=d%60;return(h?h+'h ':'')+m+'m';}
+const DAYS=["MON","TUE","WED","THU","FRI"];
+function setTodayDay(){const d=new Date().getDay(),el=$('todayDay'),lb=d===0||d===6?'WEEKEND':DAYS[d-1];el.textContent=lb;el.className='day-badge'+(lb==='WEEKEND'?' weekend-badge':'');}
+function updateBanner(){
+  const now=new Date();let h=now.getHours();const ap=h>=12?'PM':'AM';h=h%12||12;
+  $('sbClockTime').textContent=h+':'+String(now.getMinutes()).padStart(2,'0')+':'+String(now.getSeconds()).padStart(2,'0');
+  $('sbClockAmpm').textContent=ap;
+  $('sbClockDate').textContent=now.toLocaleDateString(undefined,{weekday:'short',year:'numeric',month:'short',day:'numeric'});
+  const bn=$('schedBanner'),sub=$('sbSubject'),st=$('sbTime'),nw=$('sbNextWrap'),dow=now.getDay();
+  if(dow===0||dow===6){bn.className='sched-banner iw';sub.textContent='Weekend - No Classes';st.textContent='Classes resume Monday.';nw.innerHTML='<div class="npill">See you Monday!</div>';return;}
+  const nm=now.getHours()*60+now.getMinutes();
+  const parsed=schedule.map(r=>({...r,rng:parseRange(r.time)})).filter(r=>r.rng);
+  if(!parsed.length)return;
+  const last=parsed[parsed.length-1].rng.end,first=parsed[0].rng.start;
+  let ci=-1;for(let i=0;i<parsed.length;i++){if(nm>=parsed[i].rng.start&&nm<parsed[i].rng.end){ci=i;break;}}
+  let pill='';
+  if(nm>=last){bn.className='sched-banner ia';sub.textContent='School Day Complete';st.textContent='Classes ended at '+fmt12(last)+'.';pill='<div class="npill pd">See you tomorrow!</div>';}
+  else if(nm<first){bn.className='sched-banner';sub.textContent='School Not Started Yet';st.textContent='First period at '+fmt12(first);pill='<div class="npill">'+parsed[0].subject+' in '+minsCD(first-nm)+'</div>';}
+  else if(ci>=0){const c=parsed[ci],ml=c.rng.end-nm;if(c.isBreak){bn.className='sched-banner ib';sub.textContent=c.subject;st.textContent=c.time+(c.teacher?' - '+c.teacher:'')+' - '+ml+' min left';const ni=parsed.findIndex((r,j)=>j>ci&&!r.isBreak);if(ni>=0)pill='<div class="npill pb">Next: '+parsed[ni].subject+'</div>';}else{bn.className='sched-banner';sub.textContent=c.subject+(c.teacher?' — '+c.teacher:'');st.textContent=c.time+' · '+ml+' min left';const ni=ci+1;if(ni<parsed.length){const np=parsed[ni];pill='<div class="npill'+(np.isBreak?' pb':'')+'">Next: '+np.subject+' in '+minsCD(np.rng.start-nm)+'</div>';}else pill='<div class="npill pd">Last period</div>';}}
+  else{bn.className='sched-banner';const up=parsed.find(r=>r.rng.start>nm);if(up){sub.textContent='Between Periods';st.textContent='Next: '+up.subject+' at '+fmt12(up.rng.start);pill='<div class="npill ps">'+up.subject+' in '+minsCD(up.rng.start-nm)+'</div>';}else{sub.textContent='--';st.textContent='';}}
+  nw.innerHTML=pill;
+}
+
+/* ── INIT ── */
+const initAdv=getSecAdviser(curSecId);
+if(initAdv){$('adviserBadge').textContent='Class Adviser: '+initAdv;$('adviserBadge').style.display='block';$('sectionAdviserBar').textContent='Adviser: '+initAdv;}
+$('schoolNameText').textContent=loadSchoolName();
+$('termBadge').textContent='['+getTerm(curTermId).label+']';
+$('sectionLabel').textContent=getSecName(curSecId);
+setTodayDay();loadView();renderSchedule();renderSecList();renderTermList();
+renderDayPills();renderSubjPills();renderStudents();renderSummary();updateCalc();updateBanner();
+setInterval(updateBanner,1000);
+</script>
+</body>
+</html>
